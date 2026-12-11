@@ -1,0 +1,8 @@
+{
+  "name": "pbi-doc-skill",
+  "owner": { "name": "Breno Sartori" },
+  "description": "Documenta modelos do Power BI em Word, em linguagem técnica e de negócio.",
+  "plugins": [
+    { "name": "pbi-doc-skill", "source": "./", "description": "Documenta modelos do Power BI em Word, em linguagem técnica e de negócio." }
+  ]
+}

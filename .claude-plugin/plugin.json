@@ -1,0 +1,9 @@
+{
+  "name": "pbi-doc-skill",
+  "version": "1.0.1",
+  "description": "Documenta modelos do Power BI em Word, em linguagem técnica e de negócio.",
+  "author": { "name": "Breno Sartori", "url": "https://github.com/BrenoSartori" },
+  "repository": "https://github.com/BrenoSartori/pbi-doc-skill",
+  "license": "MIT",
+  "keywords": ["power-bi", "documentation", "claude-skills"]
+}

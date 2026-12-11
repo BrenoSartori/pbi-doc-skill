@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+exemplos/
+REQUISITOS.md
+*.pbix
+*.pbit
+*.docx
+!demonstracao/*.pbit
+!demonstracao/Gestao de Prazos - Documentacao.docx

@@ -1,0 +1,29 @@
+{
+  "visao_geral": {
+    "proposito": "Acompanhar prazos e produtividade de um escritório de serviços fictício: quanto é entregue no prazo, o que está atrasado e como as tarefas se distribuem entre as equipes.",
+    "publico": "Lideranças de equipe e quem acompanha a operação.",
+    "perguntas": ["Qual é o percentual de entregas no prazo?", "Quantas tarefas estão atrasadas?", "Como as tarefas se distribuem entre as equipes?"]
+  },
+  "glossario": [
+    {"medida": "Total de Tarefas", "significado": "Quantidade de tarefas registradas.", "como_interpretar": "Mede o volume de trabalho no recorte escolhido."},
+    {"medida": "Tarefas Concluídas", "significado": "Tarefas que já têm data de conclusão.", "como_interpretar": "Compare com o total para ver quanto ainda está em aberto."},
+    {"medida": "% no Prazo", "significado": "Parte das tarefas concluídas que terminou até o prazo.", "como_interpretar": "Quanto maior, melhor. Tarefas em aberto não entram na conta."},
+    {"medida": "Tarefas Atrasadas", "significado": "Tarefas em aberto cujo prazo já passou.", "como_interpretar": "Quanto menor, melhor. É a fila que pede ação."},
+    {"medida": "Tempo Médio de Conclusão", "significado": "Média de dias entre a abertura e a conclusão.", "como_interpretar": "Considera apenas tarefas concluídas e dias corridos."}
+  ],
+  "harmonia": {
+    "parecer": "Harmônica",
+    "justificativa": "A paleta é contida: azul para volume, verde para o que está bom e vermelho para o atraso, sobre fundo claro. É uma opinião baseada nas cores configuradas.",
+    "sugestoes": ["Não depender só de verde e vermelho: acrescentar rótulo ou ícone para quem tem daltonismo."]
+  },
+  "pontos_de_atencao": [
+    "A tabela de metas existe, mas nenhuma medida ou visual a utiliza.",
+    "O calendário tem datas fixas e precisará ser atualizado depois de 2026."
+  ],
+  "melhorias": [
+    {"titulo": "Tornar o calendário dinâmico", "pratica": "Calcular o início e o fim do calendário a partir das datas das tarefas.", "motivo": "Com datas fixas, tarefas de 2027 ficariam sem correspondência no calendário.", "prioridade": "Alta"},
+    {"titulo": "Comparar o resultado com a meta", "pratica": "Criar uma medida que leia a meta de dMetas e mostrá-la junto de % no Prazo.", "motivo": "Um percentual sozinho não diz se o resultado é bom, e a meta já está no modelo.", "prioridade": "Média"},
+    {"titulo": "Completar as descrições", "pratica": "Descrever todas as medidas e definir o formato de Tarefas Atrasadas.", "motivo": "Facilita a manutenção e o uso do modelo por outras pessoas.", "prioridade": "Baixa"},
+    {"titulo": "Numerar as medidas", "pratica": "Usar um prefixo em ordem lógica, como 01 Total de Tarefas e 02 Tarefas Concluídas.", "motivo": "Organiza a lista de campos e mostra a sequência de dependência entre as medidas.", "prioridade": "Baixa"}
+  ]
+}
