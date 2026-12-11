@@ -200,6 +200,14 @@ def montar(dados, analise, nome):
                        "consultas SQL são ocultados. Se essa informação for necessária, complete-a por "
                        "conta própria.", rotulo="Aviso"))
 
+    c += [titulo("Ficha do relatório"),
+          paragrafo("Estas informações não estão no arquivo. Preencha à mão.", "Note"),
+          tabela(["Campo", "Informação"],
+                 [[campo, ""] for campo in (
+                     "Responsável pelo relatório", "Área solicitante", "Onde está publicado",
+                     "Frequência de atualização", "Quem tem acesso", "Versão e data",
+                     "Histórico de mudanças")], [3200, 5800])]
+
     geral = analise["visao_geral"]
     c += [titulo("1. Sobre o relatório"), paragrafo(REVISAR, "Note"),
           paragrafo(geral["proposito"]), paragrafo(geral["publico"], rotulo="Para quem é")]
@@ -231,10 +239,10 @@ def montar(dados, analise, nome):
 
     c += [titulo("4. Estrutura técnica"), titulo("Relacionamentos", 2)]
     if modelo["relacionamentos"]:
-        c.append(tabela(["De", "Para", "Ativo", "Filtro bidirecional"],
-                        [[r["de"], r["para"], "Sim" if r["ativo"] else "Não",
+        c.append(tabela(["De", "Para", "Cardinalidade", "Ativo", "Filtro bidirecional"],
+                        [[r["de"], r["para"], r["cardinalidade"], "Sim" if r["ativo"] else "Não",
                           "Sim" if r["filtro_bidirecional"] else "Não"] for r in modelo["relacionamentos"]],
-                        [3500, 3500, 800, 1200]))
+                        [2900, 2900, 1400, 700, 1100]))
     else:
         c.append(paragrafo("O modelo não tem relacionamentos."))
 
@@ -242,9 +250,18 @@ def montar(dados, analise, nome):
     c.append(titulo("Tabelas e colunas", 2))
     for t in tabelas:
         c.append(titulo(t["nome"], 3))
-        c.append(tabela(["Coluna", "Tipo", "Oculta", "Ordenada por"],
-                        [[k["nome"], k["tipo"] or "não identificado", "Sim" if k["oculta"] else "Não",
-                          k.get("ordenada_por", "")] for k in t["colunas"]], [3600, 2000, 1000, 2400]))
+        if t["descricao"]:
+            c.append(paragrafo(t["descricao"], rotulo="Descrição"))
+        cabecalho = ["Coluna", "Tipo", "Oculta", "Ordenada por"]
+        celulas = [[k["nome"], k["tipo"] or "não identificado", "Sim" if k["oculta"] else "Não",
+                    k.get("ordenada_por", "")] for k in t["colunas"]]
+        larguras = [3600, 2000, 1000, 2400]
+        # A coluna de descrição só aparece quando há alguma descrição no modelo.
+        if any(k["descricao"] for k in t["colunas"]):
+            cabecalho.append("Descrição")
+            celulas = [linha + [k["descricao"]] for linha, k in zip(celulas, t["colunas"])]
+            larguras = [2200, 1300, 800, 1500, 3200]
+        c.append(tabela(cabecalho, celulas, larguras))
         for k in t["colunas"]:
             if k.get("dax"):
                 c += [paragrafo(k["nome"], rotulo="Coluna calculada"), paragrafo(k["dax"], "Code")]
@@ -257,10 +274,25 @@ def montar(dados, analise, nome):
                 c.append(paragrafo("Tabela gerada por consulta M. Código completo na seção 8."))
                 completas.append((t["nome"], "Consulta M", p["m"]))
 
+    compartilhadas = modelo["consultas_compartilhadas"]
+    if compartilhadas:
+        c.append(titulo("Parâmetros e consultas compartilhadas", 2))
+        c.append(tabela(["Nome", "Tipo"],
+                        [[q["nome"], "Parâmetro" if "IsParameterQuery" in q["m"] else "Consulta ou função"]
+                         for q in compartilhadas], [6000, 3000]))
+        c.append(paragrafo("Código na seção 8. Textos e valores entre aspas ficam ocultos.", "Note"))
+        completas_compartilhadas = [(q["nome"], "Consulta M compartilhada", q["m"]) for q in compartilhadas]
+    else:
+        completas_compartilhadas = []
+
     c.append(titulo("Medidas", 2))
     for nome_tabela, m in medidas:
-        c += [titulo(m["nome"], 3), paragrafo(nome_tabela, rotulo="Tabela"),
-              paragrafo(m["dax"].strip(), "Code")]
+        c += [titulo(m["nome"], 3), paragrafo(nome_tabela, rotulo="Tabela")]
+        c += [paragrafo(m[chave], rotulo=rotulo) for chave, rotulo in
+              (("descricao", "Descrição"), ("formato", "Formato"), ("pasta", "Pasta")) if m[chave]]
+        if m["oculta"]:
+            c.append(paragrafo("Sim", rotulo="Oculta"))
+        c.append(paragrafo(m["dax"].strip(), "Code"))
 
     c.append(titulo("Páginas e visuais", 2))
     for p in paginas:
@@ -324,7 +356,7 @@ def montar(dados, analise, nome):
 
     c.append(titulo("8. Anexo: código das tabelas"))
     c.append(paragrafo("Dados digitados dentro das funções ficam ocultos.", "Note"))
-    for nome_tabela, linguagem, codigo in completas:
+    for nome_tabela, linguagem, codigo in completas + completas_compartilhadas:
         c += [titulo(nome_tabela, 2), paragrafo(linguagem, rotulo="Linguagem"),
               paragrafo(codigo.strip(), "Code")]
 

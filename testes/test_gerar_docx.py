@@ -71,5 +71,30 @@ class Word(unittest.TestCase):
                 gerar_docx.gerar(pbit(), conteudo, "teste")
 
 
+class Conteudo(unittest.TestCase):
+    def test_descricoes_cardinalidade_parametros_e_ficha(self):
+        esquema = {"model": {
+            "tables": [
+                {"name": "fA", "description": "Descricao da tabela",
+                 "columns": [{"name": "Id", "dataType": "int64", "description": "Descricao da coluna"}],
+                 "measures": [{"name": "M", "expression": "1", "description": "Descricao da medida",
+                               "formatString": "0.0%", "displayFolder": "Pasta de medidas"}]},
+                {"name": "dB", "columns": [{"name": "Id", "dataType": "int64"}]}],
+            "relationships": [{"fromTable": "fA", "fromColumn": "Id", "toTable": "dB", "toColumn": "Id"}],
+            "expressions": [{"name": "pServidor", "expression":
+                             '"srv-secreto" meta [IsParameterQuery=true, Type="Text"]'}]}}
+        dados = gerar_docx.extrair.extrair(pbit(esquema))
+        self.assertEqual(dados["modelo"]["relacionamentos"][0]["cardinalidade"], "N:1")
+        analise = {"visao_geral": {"proposito": "p", "publico": "q", "perguntas": []}, "glossario": [],
+                   "pontos_de_atencao": [], "melhorias": [],
+                   "harmonia": {"parecer": "Harmônica", "justificativa": "j", "sugestoes": []}}
+        xml = gerar_docx.montar(dados, analise, "teste")
+        for esperado in ("Ficha do relatório", "Descricao da tabela", "Descricao da coluna",
+                         "Descricao da medida", "0.0%", "Pasta de medidas", "Cardinalidade",
+                         "pServidor", "Parâmetro"):
+            self.assertIn(esperado, xml)
+        self.assertNotIn("srv-secreto", xml)
+
+
 if __name__ == "__main__":
     unittest.main()

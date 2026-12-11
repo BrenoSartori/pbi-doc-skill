@@ -46,10 +46,11 @@ No Power BI Desktop, use **Arquivo → Exportar → Modelo do Power BI** para ge
 
 | Seção | Conteúdo |
 |---|---|
+| Ficha do relatório | Campos em branco: responsável, atualização, acesso e versão |
 | 1. Sobre o relatório | Propósito, público e perguntas que ele responde |
 | 2. De onde vêm os dados | Tabela, tipo de origem e forma de busca |
 | 3. O que cada indicador significa | Cada medida em linguagem de negócio |
-| 4. Estrutura técnica | Relacionamentos, tabelas, medidas DAX, páginas e visuais |
+| 4. Estrutura técnica | Relacionamentos com cardinalidade, tabelas e medidas com descrições, parâmetros, páginas e visuais |
 | 5. Identidade visual | Cores em hexadecimal, contraste, daltonismo e harmonia |
 | 6. Riscos e pontos de atenção | O que revisar antes de confiar ou compartilhar |
 | 7. Sugestões de melhorias | Boas práticas, com o motivo de cada uma |
@@ -93,6 +94,13 @@ Regras completas em [`SEGURANCA.md`](skills/pbi-doc-skill/SEGURANCA.md).
 - O mascaramento usa padrões e pode deixar passar informações escritas dentro de DAX.
 - Cores e contraste vêm da configuração do arquivo. Confirme na tela.
 - Os textos interpretativos são gerados por IA e precisam de revisão.
+
+## Próximos passos
+Ainda não são documentados:
+- Modo de armazenamento (Import ou DirectQuery).
+- Filtros de página e de visual, e páginas ocultas.
+- Medidas e colunas sem uso aparente.
+- Hierarquias e grupos de cálculo.
 
 ## Problemas comuns
 

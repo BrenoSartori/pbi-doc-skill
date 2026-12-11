@@ -27,9 +27,9 @@ def consulta(*linhas):
 
 
 tabelas = [
-    {"name": "fTarefas",
+    {"name": "fTarefas", "description": "Uma linha por tarefa registrada.",
      "columns": [coluna("IdTarefa", "int64"), coluna("IdEquipe", "int64"), coluna("IdCliente", "int64"),
-                 coluna("DataAbertura", "dateTime"), coluna("Prazo", "dateTime"),
+                 coluna("DataAbertura", "dateTime"), coluna("Prazo", "dateTime", description="Data limite para concluir a tarefa."),
                  coluna("DataConclusao", "dateTime")],
      "measures": [
          medida("Total de Tarefas", "COUNTROWS(fTarefas)", "Quantidade de tarefas.", "#,0"),
@@ -49,7 +49,7 @@ tabelas = [
          '    Fonte = Sql.Database("srv-exemplo", "DW_Exemplo", [Query="SELECT IdTarefa, IdEquipe, IdCliente, '
          'DataAbertura, Prazo, DataConclusao FROM demo.Tarefas"])',
          "in", "    Fonte")},
-    {"name": "dEquipe",
+    {"name": "dEquipe", "description": "Equipes responsáveis pelas tarefas.",
      "columns": [coluna("IdEquipe", "int64"), coluna("Equipe", "string")],
      "partitions": consulta(
          "let",

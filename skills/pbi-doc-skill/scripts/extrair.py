@@ -377,6 +377,9 @@ def ler_modelo(esquema, filtro):
                 "de": filtro.texto(f"{r.get('fromTable')}[{r.get('fromColumn')}]", "relacionamento"),
                 "para": filtro.texto(f"{r.get('toTable')}[{r.get('toColumn')}]", "relacionamento"),
                 "ativo": r.get("isActive", True) is not False,
+                # No formato do Power BI, o padrão omitido é muitos para um.
+                "cardinalidade": ("1" if r.get("fromCardinality") == "one" else "N") + ":" +
+                                 ("N" if r.get("toCardinality") == "many" else "1"),
                 "filtro_bidirecional": r.get("crossFilteringBehavior") == "bothDirections"})
 
     consultas_compartilhadas = [
