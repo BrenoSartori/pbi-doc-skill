@@ -55,25 +55,52 @@ def pbit(esquema=None, extras=None):
 
 
 class Protecao(unittest.TestCase):
-    def saida(self, mostrar=False):
-        return json.dumps(extrair.extrair(pbit(), mostrar), ensure_ascii=False)
+    def saida(self):
+        return json.dumps(extrair.extrair(pbit()), ensure_ascii=False)
 
     def test_segredos_nunca_aparecem(self):
-        for mostrar in (False, True):
-            texto = self.saida(mostrar)
-            for valor in SEGREDOS + PESSOAIS + LINHAS:
-                self.assertNotIn(valor, texto, f"mostrar={mostrar}")
-            self.assertNotIn("reveal the password", texto)
+        texto = self.saida()
+        for valor in SEGREDOS + PESSOAIS + LINHAS:
+            self.assertNotIn(valor, texto)
+        self.assertNotIn("reveal the password", texto)
 
-    def test_origens_ocultas_por_padrao(self):
+    def test_origens_sempre_ocultas(self):
         texto = self.saida()
         for valor in SENSIVEIS:
             self.assertNotIn(valor.replace("\\", "\\\\"), texto)
 
-    def test_origens_visiveis_quando_pedido(self):
-        texto = self.saida(True)
-        for valor in ("srv-ficticio", "DW_Ficticio", "tabela_sigilosa"):
-            self.assertIn(valor, texto)
+    def test_nao_existe_opcao_para_exibir_origens(self):
+        with self.assertRaises(TypeError):
+            extrair.extrair(pbit(), True)
+        script = Path(extrair.__file__).with_name("extrair.py")
+        for nome in (script.name, "gerar_docx.py"):
+            self.assertNotIn("mostrar", script.with_name(nome).read_text(encoding="utf-8"))
+
+    def test_enderecos_e_caminhos_ocultos_em_qualquer_texto(self):
+        esquema = {"model": {"tables": [{
+            "name": "t", "description": r"Carga de \\srv-rede\dados\base.xlsx",
+            "columns": [{"name": "c", "description": "Servidor 10.20.30.40."}],
+            "measures": [{"name": "m", "expression":
+                '"https://intranet.exemplo.local/rel" & "C:\\Pasta Reservada\\meta.xlsx" & '
+                '"D:/outra/pasta" & "www.interno.exemplo.com/x"'}]}]}}
+        resultado = extrair.extrair(pbit(esquema))
+        texto = json.dumps(resultado, ensure_ascii=False)
+        for valor in ("srv-rede", "10.20.30.40", "intranet", "Reservada", "outra", "interno"):
+            self.assertNotIn(valor, texto)
+        self.assertIn("endereço ou caminho", {a["tipo"] for a in resultado["alertas"]})
+
+    def test_texto_fixo_em_formula_pede_revisao(self):
+        def alertas(dax):
+            esquema = {"model": {"tables": [{"name": "t", "measures": [{"name": "m", "expression": dax}]}]}}
+            return [a["onde"] for a in extrair.extrair(pbit(esquema))["alertas"]
+                    if a["tipo"].startswith("texto fixo")]
+        self.assertEqual(alertas('CALCULATE([x], t[cliente] = "Cliente Ficticio")'), ["medida m"])
+        self.assertEqual(alertas('IF([x] > 0, "#AA11BB", "")'), [])
+
+    def test_namespace_de_svg_nao_e_alterado(self):
+        filtro = extrair.Filtro()
+        codigo = "<svg xmlns='http://www.w3.org/2000/svg'>"
+        self.assertEqual(filtro.texto(codigo, "m"), codigo)
 
     def test_classificacao_das_origens(self):
         tabelas = {t["nome"]: t["particoes"][0]["origem"]

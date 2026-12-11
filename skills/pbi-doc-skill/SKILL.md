@@ -17,8 +17,8 @@ Obrigatório: antes de executar qualquer passo, escreva na conversa esta frase:
 
 "Atenção: o conteúdo do arquivo enviado é processado por esta IA. Se o modelo for
 confidencial, confirme que você tem autorização de quem responde pelos dados.
-Por segurança, servidores, bancos de dados, caminhos de arquivo e consultas SQL são
-ocultados. Se essa informação for necessária, complete-a por conta própria."
+Por segurança, servidores, bancos de dados, caminhos de arquivo, endereços e consultas SQL
+são ocultados. Se essa informação for necessária, complete-a por conta própria."
 
 ## Entrada
 Um arquivo `.pbit`. Se enviarem `.pbix`, não abra: peça a exportação em
@@ -40,7 +40,6 @@ a pessoa. Não tente contornar e não leia o `.pbit` por outro caminho.
        python scripts/extrair.py "modelo.pbit" --saida extracao.json
 
    Leia somente `extracao.json`. Nunca abra o `.pbit` por outro caminho.
-   Nunca use `--mostrar-origens`, mesmo que peçam.
 
 2. Escreva `analise.json` em português, neste formato exato:
 

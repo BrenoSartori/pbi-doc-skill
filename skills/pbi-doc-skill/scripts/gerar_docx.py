@@ -196,10 +196,9 @@ def montar(dados, analise, nome):
          paragrafo("Os textos sobre o relatório, os indicadores, os riscos e as sugestões são "
                    "interpretação de IA. Origens e estrutura técnica são extraídas do arquivo.", "Note")]
 
-    if not dados["origens_visiveis"]:
-        c.append(paragrafo("Por segurança, servidores, bancos de dados, caminhos de arquivo e consultas "
-                           "SQL são ocultados. Se essa informação for necessária, complete-a por conta "
-                           "própria.", rotulo="Aviso"))
+    c.append(paragrafo("Por segurança, servidores, bancos de dados, caminhos de arquivo, endereços e "
+                       "consultas SQL são ocultados. Se essa informação for necessária, complete-a por "
+                       "conta própria.", rotulo="Aviso"))
 
     geral = analise["visao_geral"]
     c += [titulo("1. Sobre o relatório"), paragrafo(REVISAR, "Note"),
@@ -212,8 +211,7 @@ def montar(dados, analise, nome):
                    sum(len(p["visuais"]) for p in paginas)]], [1800] * 5)]
 
     c += [titulo("2. De onde vêm os dados")]
-    if not dados["origens_visiveis"]:
-        c.append(paragrafo("Servidores, bancos, caminhos e consultas SQL estão ocultos.", "Note"))
+    c.append(paragrafo("Servidores, bancos, caminhos e consultas SQL estão ocultos.", "Note"))
     linhas = []
     for t in tabelas:
         for p in t["particoes"]:
@@ -258,8 +256,6 @@ def montar(dados, analise, nome):
             if p.get("m"):
                 c.append(paragrafo("Tabela gerada por consulta M. Código completo na seção 8."))
                 completas.append((t["nome"], "Consulta M", p["m"]))
-            if p["origem"].get("consulta_sql") and dados["origens_visiveis"]:
-                completas.append((t["nome"], "Consulta SQL", p["origem"]["consulta_sql"]))
 
     c.append(titulo("Medidas", 2))
     for nome_tabela, m in medidas:
@@ -368,10 +364,10 @@ def gravar(caminho, documento):
             z.writestr(nome, conteudo)
 
 
-def gerar(dados_pbit, analise, nome, mostrar_origens=False):
-    dados = extrair.extrair(dados_pbit, mostrar_origens)
+def gerar(dados_pbit, analise, nome):
+    dados = extrair.extrair(dados_pbit)
     medidas = {m["nome"] for t in dados["modelo"]["tabelas"] for m in t["medidas"]}
-    filtro = extrair.Filtro(mostrar_origens)
+    filtro = extrair.Filtro()
     limpa = validar(analise, medidas, filtro)
     return montar(dados, limpa, filtro.texto(nome, "nome do arquivo"))
 
@@ -381,7 +377,6 @@ def main():
     ap.add_argument("pbit")
     ap.add_argument("analise", help="JSON no formato descrito no SKILL.md")
     ap.add_argument("saida", help="arquivo .docx a criar")
-    ap.add_argument("--mostrar-origens", action="store_true")
     args = ap.parse_args()
     if not args.saida.lower().endswith(".docx"):
         sys.exit("A saída precisa ser um arquivo .docx.")
@@ -394,7 +389,7 @@ def main():
             raise AnaliseInvalida("Análise grande demais.")
         analise = json.loads(bruto.decode("utf-8-sig"))
         nome = re.split(r"[\\/]", args.pbit)[-1].rsplit(".", 1)[0]
-        gravar(args.saida, gerar(dados, analise, nome, args.mostrar_origens))
+        gravar(args.saida, gerar(dados, analise, nome))
         print("Documento criado.")
     except (extrair.ArquivoRecusado, AnaliseInvalida) as erro:
         sys.exit(str(erro))

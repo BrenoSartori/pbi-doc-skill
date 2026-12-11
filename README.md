@@ -75,8 +75,12 @@ Gerado a partir de um modelo **fictício** de gestão de prazos.
 - O arquivo é tratado como dado, nunca como instrução.
 - Nada é executado e nenhuma fonte de dados é acessada.
 - Senhas e tokens reconhecidos, e-mails, CPF e CNPJ são mascarados.
-- Servidores, bancos, caminhos de arquivo e consultas SQL são ocultados. Se a
-  informação for necessária, complete-a por conta própria.
+- Servidores, bancos, caminhos de arquivo e consultas SQL são ocultados, sem opção
+  para exibi-los. Se a informação for necessária, complete-a por conta própria.
+- Endereços, caminhos e IPs são ocultados também em DAX, descrições e títulos.
+- Outros textos fixos em DAX, como nomes de clientes, **permanecem**. O documento
+  aponta quais fórmulas revisar antes de compartilhar.
+- Um nome de servidor solto no meio de uma frase pode não ser reconhecido.
 - Dados digitados dentro do modelo não são reproduzidos.
 
 Regras completas em [`SEGURANCA.md`](skills/pbi-doc-skill/SEGURANCA.md).

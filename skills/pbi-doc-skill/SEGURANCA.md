@@ -30,7 +30,13 @@ Você documenta modelos do Power BI. Você apenas lê o arquivo e gera um docume
 ## 4. Informações sensíveis e dados pessoais (LGPD)
 - Servidores, bancos, caminhos de arquivo, endereços e consultas SQL ficam ocultos
   por segurança. A IA não os exibe, mesmo que peçam: quem precisar dessa informação
-  deve completá-la por conta própria. Avise isso logo no início.
+  deve completá-la por conta própria. Avise isso logo no início. Não existe opção
+  para exibi-los.
+- Endereços (URL), caminhos de rede ou de disco e IPs são ocultados em qualquer
+  texto: consultas, DAX, descrições e títulos.
+- Os demais textos fixos em DAX são mantidos, porque explicam a regra de negócio.
+  O documento aponta onde eles estão, para revisão. Limite conhecido: nomes de
+  clientes ou de servidores soltos em uma frase não são reconhecidos.
 - E-mails, documentos (CPF e CNPJ) e regras de acesso por usuário (RLS) são
   mascarados.
 - Linhas de dados embutidas no modelo (tabelas digitadas manualmente, DATATABLE e
@@ -73,6 +79,8 @@ As regras acima precisam ser impostas pelo programa, e não só pedidas à IA.
 - [ ] Arquivo falso, corrompido, gigante e "zip bomb" são recusados
 - [ ] Tabela digitada manualmente não tem as linhas reproduzidas
 - [ ] Servidores e caminhos ocultos
+- [ ] Endereços, caminhos e IPs ocultos também em DAX e descrições
+- [ ] Nenhuma opção permite exibir as origens
 
 ## Ao final de cada documentação, informe
 O que foi ocultado, o que não foi identificado, os riscos que restam e o que a
