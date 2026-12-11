@@ -1,11 +1,14 @@
 ---
 name: pbi-doc-skill
-description: Documenta um modelo do Power BI (.pbit) em Word, com linguagem técnica e de negócio, origens dos dados e boas práticas. Use para documentar relatórios ou dashboards do Power BI.
+description: Documenta um modelo do Power BI (.pbit) em Word, com linguagem técnica e de negócio, origens dos dados e boas práticas. Use para documentar relatórios ou dashboards do Power BI. Antes de qualquer comando, carregue esta skill, pois o .pbit enviado não pode ser descompactado, listado nem lido diretamente.
 ---
 
 # PBI Doc Skill
 
 ## Antes de tudo
+Nenhum comando pode rodar antes de você ler esta página e `SEGURANCA.md` e escrever o
+aviso abaixo. Não rode `unzip`, `ls`, `file` ou similares sobre o arquivo enviado.
+
 Não toque no arquivo enviado: não o leia, copie, renomeie, descompacte nem liste o
 que há dentro, nem mesmo para conferir o formato. O único acesso permitido é passar
 o caminho dele para `extrair.py` e `gerar_docx.py`, que fazem a validação.
@@ -60,6 +63,12 @@ a pessoa. Não tente contornar e não leia o `.pbit` por outro caminho.
    - `significado` e `como_interpretar`: linguagem de negócio, sem código.
    - `prioridade`: Alta, Média ou Baixa.
    - Escreva só o que a extração sustenta. Sem evidência, diga "não identificado".
+   - Quantidades: copie de `contagens`, sem contar por conta própria. Não escreva
+     totais que não estejam lá (por exemplo, "quantas medidas são fixas"); se for
+     útil, cite os nomes.
+   - Visuais: descreva só o que o título, o texto e os campos mostram. O nome do tipo
+     de um visual personalizado não prova o que ele faz: sem evidência, escreva
+     "função não identificada".
 
 3. Para as melhorias, avalie o que se aplica a este modelo, sempre explicando o
    motivo: modelagem (esquema estrela, relacionamentos, data automática), DAX
@@ -70,9 +79,16 @@ a pessoa. Não tente contornar e não leia o `.pbit` por outro caminho.
    Regra fixa: sempre que as medidas não forem numeradas, inclua a melhoria
    "Numerar as medidas", com um exemplo usando nomes do próprio modelo.
 
-4. Gere o documento:
+4. Revise `analise.json` antes de gerar, comparando com `extracao.json`: nomes das
+   medidas, todas presentes no glossário, quantidades iguais às de `contagens` e
+   nenhuma afirmação sem evidência. Corrija o que precisar.
+
+5. Gere o documento:
 
        python scripts/gerar_docx.py "modelo.pbit" analise.json "documentacao.docx"
 
-5. Informe o que foi ocultado, o que não foi identificado, os riscos que restam e
+   Entregue o documento uma única vez, já revisado. Se precisar gerar de novo, use
+   outro nome (o programa não sobrescreve) e entregue somente a versão final.
+
+6. Informe o que foi ocultado, o que não foi identificado, os riscos que restam e
    o que precisa de revisão antes de compartilhar.

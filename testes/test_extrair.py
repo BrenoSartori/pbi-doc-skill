@@ -54,6 +54,13 @@ def pbit(esquema=None, extras=None):
     return buffer.getvalue()
 
 
+class Contagens(unittest.TestCase):
+    def test_totais_prontos_para_a_analise(self):
+        c = extrair.extrair(pbit())["contagens"]
+        self.assertEqual((c["tabelas"], c["colunas"], c["medidas"]), (5, 1, 1))
+        self.assertEqual((c["relacionamentos"], c["paginas"], c["visuais"]), (0, 0, 0))
+
+
 class Protecao(unittest.TestCase):
     def saida(self):
         return json.dumps(extrair.extrair(pbit()), ensure_ascii=False)

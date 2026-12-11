@@ -493,6 +493,19 @@ def ler_relatorio(pacote, filtro, coletor):
     return paginas
 
 
+def contar(modelo, paginas):
+    """Totais prontos, para a análise não precisar contar."""
+    tabelas = modelo["tabelas"]
+    return {"tabelas": len(tabelas),
+            "colunas": sum(len(t["colunas"]) for t in tabelas),
+            "colunas_calculadas": sum("dax" in c for t in tabelas for c in t["colunas"]),
+            "medidas": sum(len(t["medidas"]) for t in tabelas),
+            "relacionamentos": len(modelo["relacionamentos"]),
+            "consultas_compartilhadas": len(modelo["consultas_compartilhadas"]),
+            "paginas": len(paginas),
+            "visuais": sum(len(p["visuais"]) for p in paginas)}
+
+
 def extrair(dados):
     pacote = Pacote(dados)
     filtro = Filtro()
@@ -511,6 +524,7 @@ def extrair(dados):
         "modelo": ler_modelo(esquema, filtro),
         "paginas": ler_relatorio(pacote, filtro, coletor),
     }
+    resultado["contagens"] = contar(resultado["modelo"], resultado["paginas"])
     resultado["cores"] = coletor.resultado()
     resultado["alertas"] = filtro.alertas
     return resultado
