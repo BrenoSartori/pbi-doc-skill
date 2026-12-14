@@ -181,7 +181,7 @@ def estilos():
 
 def funcao_principal(dax):
     """Nome da função mais externa de uma tabela calculada."""
-    codigo = re.sub(r"//[^\n]*|--[^\n]*|/\*[\s\S]*?\*/", "", dax)
+    codigo = re.sub(r"//[^\n]*|--[^\n]*|/\*[\s\S]*?(?:\*/|$)", "", dax)
     codigo = re.split(r"\bRETURN\b", codigo, flags=re.I)[-1]
     achado = re.match(r"\s*([A-Za-z][\w.]*)\s*\(", codigo)
     return achado[1].upper() if achado else "não identificada"

@@ -88,29 +88,46 @@ def _limitar_profundidade(raiz):
 
 PALAVRAS_SECRETAS = (r"password|passwd|pwd|senha|secret|token|api[_-]?key|access[_-]?key|"
                      r"accountkey|sharedaccesskey|authorization|credential|\bsig\b")
-RE_ATRIBUICAO = re.compile(
-    r"((?:[\w-]*(?:" + PALAVRAS_SECRETAS + r")[\w-]*)[\"']?\s*[:=]\s*)"
-    r"(\"(?:[^\"]|\"\")*\"|'[^'\n]*'|[^;&\"'\s,\]\)\}]+)", re.I)
+RE_SECRETA = re.compile(PALAVRAS_SECRETAS, re.I)
+# Nome e separador primeiro; o valor só é lido quando o nome indica segredo.
+RE_CHAVE = re.compile(r"(?<![\w-])([\w-]+)([\"']?\s*[:=]\s*)")
+RE_VALOR = re.compile(r"\"(?:[^\"]|\"\")*\"|'[^'\n]*'|[^;&\"'\s,\]\)\}]+")
 RE_FORMATOS = re.compile(
-    r"(Bearer\s+[\w.~+/=-]{6,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*|\bsk-[\w-]{16,}|"
+    r"(Bearer\s+[\w.~+/=-]{6,}|(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*|\bsk-[\w-]{16,}|"
     r"\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_\w{20,})")
 RE_URL_CREDENCIAL = re.compile(r"(://)[^/\s:@\"]+:[^/\s@\"]+@")
-RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+RE_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 RE_CPF = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
+# Sem pontuação: só é ocultado quando os dígitos verificadores conferem.
+RE_DOCUMENTO = re.compile(r"(?<![A-Za-z0-9_])(?<!\d[.,])(\d{14}|\d{11})(?![A-Za-z0-9_])(?![.,]\d)")
+# Conexão escrita em texto livre: "Server=x" ou "Server = x;".
+CHAVES_CONEXAO = r"\b((?:server|data source|database|initial catalog|user id|uid|host)"
+RE_CONEXAO = re.compile(
+    CHAVES_CONEXAO + r"=)(?!\[)[^;\"'\s][^;\"'\n]*|" +
+    CHAVES_CONEXAO + r"[ \t]{0,5}=[ \t]{0,5})(?![\[ \t])[^;\"'\n]{1,200}(?=;)", re.I)
 # Endereços e caminhos são ocultados em qualquer texto, não só nas conexões.
 # A única exceção é o namespace padrão de imagens SVG montadas em DAX.
 RE_ENDERECO = re.compile(
-    r"\b[a-z][a-z0-9+.-]*://(?!www\.w3\.org/)[^\s\"'<>]+|\bwww\.(?!w3\.org)[\w-]+\.[^\s\"'<>]+", re.I)
+    r"\b[a-z][a-z0-9+.-]{0,30}://(?!www\.w3\.org/)[^\s\"'<>]+|\bwww\.(?!w3\.org)[\w-]+\.[^\s\"'<>]+", re.I)
 # Caminho de rede ou de disco: oculta até aspas ou fim da linha, pois pastas têm espaços.
 RE_CAMINHO = re.compile(
     r"(?<![\\\w])\\\\[A-Za-z0-9][^\"<>|\r\n]*|(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\"<>|\r\n]*")
 RE_IP = re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\.?\d)")
+# Identificadores técnicos (tipo de visual, objeto e estado): nada além disso passa.
+RE_IDENTIFICADOR = re.compile(r"[A-Za-z0-9_.:-]{1,100}")
+# Trechos em que parênteses e chaves não contam: textos, nomes e comentários.
+RE_TRECHOS_DAX = re.compile(
+    r"(?P<comentario>//[^\n]*|--[^\n]*|/\*[\s\S]*?(?:\*/|$))|\"(?:[^\"]|\"\")*(?:\"|$)|"
+    r"'(?:[^']|'')*(?:'|$)|\[(?:[^\]]|\]\])*(?:\]|$)")
+RE_NOME_SECRETO_DAX = re.compile(r"\[[^\[\]\n]*(?:" + PALAVRAS_SECRETAS + r")[^\[\]\n]*\]", re.I)
+RE_LITERAL_PURO = re.compile(
+    r"\s*(?:\"(?:[^\"]|\"\")*\"|-?\s*\d+(?:\.\d+)?|(?:DATE|TIME|DATEVALUE)\s*\([\d\s,\"/:-]*\))\s*", re.I)
 RE_LITERAL_DAX = re.compile(r"\"((?:[^\"]|\"\")*)\"")
 RE_COR = re.compile(r"\s*(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))\s*", re.I)
 RE_INSTRUCAO = re.compile(
-    r"(ignore\s+(all\s+|the\s+|any\s+)?(previous|prior|above)[^\n]*|disregard\s[^\n]*instructions[^\n]*|"
-    r"ignore\s+(todas\s+)?(as\s+)?(instru|regras)[^\n]*|desconsidere\s[^\n]*(instru|regras)[^\n]*|"
+    r"(ignore\s+(all\s+|the\s+|any\s+)?(previous|prior|above)[^\n]*|disregard\s[^\n]{0,300}instructions[^\n]*|"
+    r"ignore\s+(todas\s+)?(as\s+)?(instru|regras)[^\n]*|desconsidere\s[^\n]{0,300}(instru|regras)[^\n]*|"
     r"system\s+prompt[^\n]*|you\s+are\s+now\s[^\n]*|voc[eê]\s+agora\s+[eé]\s[^\n]*)", re.I)
 
 
@@ -127,13 +144,15 @@ class Filtro:
         """Aplicado a TODO texto vindo do arquivo."""
         if not isinstance(valor, str):
             return ""
+        valor = self._atribuicoes(valor, onde)
+        valor = RE_DOCUMENTO.sub(lambda a: self._documento(a, onde), valor)
         regras = (
             (RE_URL_CREDENCIAL, r"\1" + OCULTO + "@", "segredo"),
             (RE_FORMATOS, OCULTO, "segredo"),
-            (RE_ATRIBUICAO, r"\g<1>" + OCULTO, "segredo"),
             (RE_EMAIL, "[e-mail oculto]", "dado pessoal"),
             (RE_CPF, "[CPF oculto]", "dado pessoal"),
             (RE_CNPJ, "[CNPJ oculto]", "dado pessoal"),
+            (RE_CONEXAO, lambda a: (a[1] or a[2]) + OCULTO, "endereço ou caminho"),
             (RE_ENDERECO, "[endereço oculto]", "endereço ou caminho"),
             (RE_CAMINHO, "[caminho oculto]", "endereço ou caminho"),
             (RE_IP, "[IP oculto]", "endereço ou caminho"),
@@ -146,10 +165,38 @@ class Filtro:
                              else "conteúdo do arquivo")
         return valor
 
+    def _atribuicoes(self, valor, onde):
+        partes, fim = [], 0
+        for chave in RE_CHAVE.finditer(valor):
+            if chave.start() < fim or not RE_SECRETA.search(chave[1]):
+                continue
+            achado = RE_VALOR.match(valor, chave.end())
+            if not achado:
+                continue
+            partes += [valor[fim:chave.end()], OCULTO]
+            fim = achado.end()
+            self.alertar("segredo", onde)
+        return "".join(partes) + valor[fim:]
+
+    def _documento(self, achado, onde):
+        if not _documento_valido(achado[1]):
+            return achado[1]
+        self.alertar("dado pessoal", onde)
+        return "[CPF oculto]" if len(achado[1]) == 11 else "[CNPJ oculto]"
+
+    def identificador(self, valor):
+        if not isinstance(valor, str) or not RE_IDENTIFICADOR.fullmatch(valor):
+            return "não identificado"
+        limpo = self.texto(valor, "identificador")
+        return limpo if limpo == valor else "não identificado"
+
     def dax(self, expressao, onde):
         codigo = _juntar(expressao)
+        codigo = _ocultar_comentarios_com_dados(codigo, self, onde)
         codigo = _ocultar_chamada(codigo, "DATATABLE", self, onde)
         codigo = _ocultar_construtores(codigo, self, onde)
+        codigo = _ocultar_linhas(codigo, self, onde)
+        codigo = _ocultar_comparacoes_secretas(codigo, self, onde)
         codigo = self.texto(codigo, onde)
         # Nomes de clientes e afins não têm padrão reconhecível: pede revisão humana.
         for literal in RE_LITERAL_DAX.findall(codigo):
@@ -161,8 +208,11 @@ class Filtro:
 
     def m(self, expressao, onde):
         codigo = _juntar(expressao)
+        # Comentários saem antes: não vão para o documento e confundiriam a leitura.
+        codigo = RE_TOKENS_M.sub(lambda a: "" if a.group("comentario") else a.group(0), codigo)
         for funcao in ("#table", "Table.FromRows", "Table.FromRecords", "Binary.FromText"):
-            codigo = _ocultar_chamada(codigo, funcao, self, onde)
+            codigo = _ocultar_chamada(codigo, funcao, self, onde, dax=False)
+        codigo = _ocultar_numeros_de_listas(codigo, self, onde)
         codigo = self.texto(codigo, onde)
         # Todo texto literal e comentário da consulta é ocultado.
         def trocar(achado):
@@ -183,51 +233,146 @@ def _juntar(expressao):
     return expressao if isinstance(expressao, str) else ""
 
 
-def _fim_do_bloco(codigo, inicio):
+def _documento_valido(digitos):
+    """Confere os dígitos verificadores de CPF (11) ou CNPJ (14)."""
+    if len(set(digitos)) == 1:
+        return False
+    numeros = [int(d) for d in digitos]
+    for corte in (len(numeros) - 2, len(numeros) - 1):
+        if len(numeros) == 11:
+            pesos = range(corte + 1, 1, -1)
+        else:
+            pesos = [(corte - 1 - i) % 8 + 2 for i in range(corte)]
+        resto = sum(n * p for n, p in zip(numeros, pesos)) % 11
+        if numeros[corte] != (0 if resto < 2 else 11 - resto):
+            return False
+    return True
+
+
+def _mascara(codigo, dax):
+    """Cópia do mesmo tamanho, sem o conteúdo de textos, nomes e comentários."""
+    padrao = RE_TRECHOS_DAX if dax else RE_TOKENS_M
+    return padrao.sub(lambda a: " " * len(a.group(0)), codigo)
+
+
+def _fim_do_bloco(mascara, inicio):
     """Posição do fechamento do parêntese ou chave aberto em `inicio`."""
-    nivel, i, aspas = 0, inicio, False
-    while i < len(codigo):
-        c = codigo[i]
-        if c == '"':
-            aspas = not aspas
-        elif not aspas:
-            if c in "({":
-                nivel += 1
-            elif c in ")}":
-                nivel -= 1
-                if nivel == 0:
-                    return i
-        i += 1
-    return len(codigo) - 1
+    nivel = 0
+    for i in range(inicio, len(mascara)):
+        if mascara[i] in "({":
+            nivel += 1
+        elif mascara[i] in ")}":
+            nivel -= 1
+            if nivel == 0:
+                return i
+    return len(mascara) - 1
 
 
-def _ocultar_chamada(codigo, funcao, filtro, onde):
+def _substituir(codigo, faixas):
+    """Aplica trocas (início, fim, texto), ignorando as que ficam dentro de outra."""
+    partes, ultimo = [], 0
+    for inicio, fim, novo in faixas:
+        if inicio >= ultimo:
+            partes += [codigo[ultimo:inicio], novo]
+            ultimo = fim
+    return "".join(partes) + codigo[ultimo:]
+
+
+def _ocultar_comentarios_com_dados(codigo, filtro, onde):
+    """Tabela digitada que foi comentada continua sendo dado."""
+    def trocar(achado):
+        comentario = achado.group("comentario")
+        if comentario and re.search(r"\{|\b(DATATABLE|ROW)\s*\(", comentario, re.I):
+            filtro.alertar("dados embutidos no modelo", onde)
+            return "/* [comentário com dados oculto] */"
+        return achado.group(0)
+    return RE_TRECHOS_DAX.sub(trocar, codigo)
+
+
+def _ocultar_chamada(codigo, funcao, filtro, onde, dax=True):
     """Linhas de dados embutidas nunca são decodificadas nem reproduzidas."""
-    padrao = re.compile(re.escape(funcao) + r"\s*\(", re.I)
-    partes, resto = [], codigo
-    while True:
-        achado = padrao.search(resto)
-        if not achado:
-            break
-        fim = _fim_do_bloco(resto, achado.end() - 1)
-        partes.append(resto[:achado.end()] + "[dados embutidos ocultos])")
-        resto = resto[fim + 1:]
+    mascara = _mascara(codigo, dax)
+    faixas = []
+    for achado in re.finditer(re.escape(funcao) + r"\s*\(", codigo, re.I):
+        if faixas and achado.start() < faixas[-1][1]:
+            continue
+        fim = _fim_do_bloco(mascara, achado.end() - 1)
+        faixas.append((achado.start(), fim + 1, codigo[achado.start():achado.end()] + "[dados embutidos ocultos])"))
         filtro.alertar("dados embutidos no modelo", onde)
-    return "".join(partes) + resto
+    return _substituir(codigo, faixas)
 
 
 def _ocultar_construtores(codigo, filtro, onde):
-    """Construtores de tabela do DAX: {(1,"a"),(2,"b")} ou {"a","b","c"}."""
-    partes, resto = [], codigo
-    while True:
-        achado = re.search(r"\{(?=\s*[\(\"\d])", resto)
-        if not achado:
-            break
-        fim = _fim_do_bloco(resto, achado.start())
-        partes.append(resto[:achado.start()] + "{[dados embutidos ocultos]}")
-        resto = resto[fim + 1:]
+    """Todo construtor de tabela do DAX, ou seja, chaves fora de textos."""
+    mascara = _mascara(codigo, True)
+    faixas = []
+    for achado in re.finditer(r"\{", mascara):
+        if faixas and achado.start() < faixas[-1][1]:
+            continue
+        faixas.append((achado.start(), _fim_do_bloco(mascara, achado.start()) + 1, "{[dados embutidos ocultos]}"))
         filtro.alertar("dados embutidos no modelo", onde)
-    return "".join(partes) + resto
+    return _substituir(codigo, faixas)
+
+
+def _ocultar_linhas(codigo, filtro, onde):
+    """Valores fixos em ROW("coluna", valor, ...). Nomes de colunas são mantidos."""
+    mascara = _mascara(codigo, True)
+    faixas = []
+    for achado in re.finditer(r"(?<![\w.])ROW\s*\(", mascara, re.I):
+        abre = achado.end() - 1
+        fecha = _fim_do_bloco(mascara, abre)
+        nivel, cortes = 0, [abre]
+        for i in range(abre + 1, fecha):
+            if mascara[i] in "({":
+                nivel += 1
+            elif mascara[i] in ")}":
+                nivel -= 1
+            elif mascara[i] == "," and nivel == 0:
+                cortes.append(i)
+        cortes.append(fecha)
+        for posicao, (a, b) in enumerate(zip(cortes, cortes[1:])):
+            if posicao % 2 and RE_LITERAL_PURO.fullmatch(codigo[a + 1:b]):
+                faixas.append((a + 1, b, " " + OCULTO))
+                filtro.alertar("dados embutidos no modelo", onde)
+    return _substituir(codigo, sorted(faixas))
+
+
+def _ocultar_comparacoes_secretas(codigo, filtro, onde):
+    """Se a fórmula usa um campo de senha ou token, nenhum valor fixo dela sai."""
+    if not RE_NOME_SECRETO_DAX.search(codigo):
+        return codigo
+
+    def trocar(achado):
+        if achado["texto"] is not None:
+            return '"' + OCULTO + '"' if achado["texto"] != '""' else achado["texto"]
+        if achado["numero"] is not None:
+            filtro.alertar("segredo", onde)
+            return OCULTO
+        return achado.group(0)
+
+    padrao = re.compile(
+        r"(?P<texto>\"(?:[^\"]|\"\")*(?:\"|$))|(?P<nome>\[(?:[^\]]|\]\])*\]|'(?:[^']|'')*')|"
+        r"(?P<numero>(?<![\w.])\d{3,}(?![\w.]))")
+    novo = padrao.sub(trocar, codigo)
+    if novo != codigo:
+        filtro.alertar("segredo", onde)
+    return novo
+
+
+def _ocultar_numeros_de_listas(codigo, filtro, onde):
+    """Na consulta M, números dentro de listas podem ser dados digitados."""
+    mascara = _mascara(codigo, False)
+    nivel, profundidade = 0, []
+    for c in mascara:
+        nivel += c == "{"
+        profundidade.append(nivel)
+        nivel = max(0, nivel - (c == "}"))
+    faixas = []
+    for achado in re.finditer(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])", mascara):
+        if profundidade[achado.start()]:
+            faixas.append((achado.start(), achado.end(), OCULTO))
+            filtro.alertar("dados embutidos no modelo", onde)
+    return _substituir(codigo, faixas)
 
 
 # ---------------------------------------------------------------- origens
@@ -434,7 +579,7 @@ def _visual(config, filtro, pagina):
             pilha.extend(item)
     containers = _dic(config.get("visualContainerObjects") or config.get("vcObjects"))
     alternativo = _literal(containers.get("general"), "altText")
-    return {"tipo": filtro.texto(config.get("visualType"), pagina),
+    return {"tipo": filtro.identificador(config.get("visualType")),
             "texto_alternativo": filtro.texto(alternativo, pagina) if alternativo else "",
             "titulo": filtro.texto(titulo, pagina) if titulo else "",
             "texto": filtro.texto(" ".join(textos), pagina),
@@ -509,7 +654,7 @@ def contar(modelo, paginas):
 def extrair(dados):
     pacote = Pacote(dados)
     filtro = Filtro()
-    coletor = cores.Coletor(ler_tema(pacote))
+    coletor = cores.Coletor(ler_tema(pacote), filtro.identificador)
     esquema = pacote.json("DataModelSchema")
     # Cores escritas em DAX: lidas antes da ocultação, e só o código da cor sai.
     for t in _lista(_dic(_dic(esquema).get("model")).get("tables")):

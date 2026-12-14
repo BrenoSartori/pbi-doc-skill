@@ -28,7 +28,9 @@ def _lista(v):
 
 
 class Coletor:
-    def __init__(self, tema):
+    def __init__(self, tema, identificador):
+        # Todo nome vindo do arquivo passa por este filtro antes de sair.
+        self.id = identificador
         tema = _dic(tema)
         validas = lambda c: isinstance(c, str) and RE_HEX.fullmatch(c)
         self.paleta = [c.upper() for c in tema.get("dataColors", []) if validas(c)][:10]
@@ -91,7 +93,7 @@ class Coletor:
                         self.fundo_pagina[nome] = cor[0]
 
     def visual(self, config, pagina):
-        tipo = str(config.get("visualType", "visual"))
+        tipo = self.id(config.get("visualType", "visual"))
         onde = f"{tipo} na página {pagina}"
         grafico = bool(TIPOS_GRAFICO.search(tipo))
         fundos, textos, fundo_caixa = {}, [], None
@@ -104,7 +106,7 @@ class Coletor:
                     cor = self._cor(valor)
                     if not cor:
                         continue
-                    descricao = f"{objeto} ({onde})"
+                    descricao = f"{self.id(objeto)} ({onde})"
                     if not ativo:
                         self.desativadas.setdefault(cor[0], descricao)
                         continue
@@ -128,7 +130,7 @@ class Coletor:
         for cor, estado, objeto, eh_titulo in textos:
             fundo = base if eh_titulo else (fundos.get(estado) or base)
             if fundo:
-                par = (cor, fundo, f"{objeto} ({onde}, estado {estado})")
+                par = (cor, fundo, f"{self.id(objeto)} ({onde}, estado {self.id(estado)})")
                 if par not in self.pares:
                     self.pares.append(par)
 

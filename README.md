@@ -75,7 +75,8 @@ Gerado a partir de um modelo **fictício** de gestão de prazos.
 ## Segurança
 - O arquivo é tratado como dado, nunca como instrução.
 - Nada é executado e nenhuma fonte de dados é acessada.
-- Senhas e tokens reconhecidos, e-mails, CPF e CNPJ são mascarados.
+- Senhas e tokens reconhecidos, e-mails, CPF e CNPJ (com ou sem pontuação) são
+  mascarados.
 - Servidores, bancos, caminhos de arquivo e consultas SQL são ocultados, sem opção
   para exibi-los. Se a informação for necessária, complete-a por conta própria.
 - Endereços, caminhos e IPs são ocultados também em DAX, descrições e títulos.
