@@ -42,6 +42,15 @@ No Power BI Desktop, use **Arquivo → Exportar → Modelo do Power BI** para ge
 
 > Documente este modelo e destaque as melhorias mais importantes.
 
+### Dica: conte o contexto do painel
+Ao pedir a documentação, inclua também o contexto: o assunto do painel e o que ele
+mostra. Com o objetivo do painel, a explicação das medidas fica mais ligada ao negócio,
+e não só à fórmula. Por exemplo:
+
+> Documente o dashboard anexado. Ele reúne indicadores de vendas de produtos eletrônicos
+> e mostra vendas por produto e por período, comparativo entre meses, comissão por
+> vendedor e percentual atingido da meta anual.
+
 ## O que o documento traz
 
 | Seção | Conteúdo |
